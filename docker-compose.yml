@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: iam-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: iam-service
+      POSTGRES_DB: iam-service
+    ports:
+      - '5436:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  liquibase-iam:
+    image: liquibase/liquibase:4.29
+    container_name: iam-liquibase
+    depends_on:
+      - postgres
+    volumes:
+      - ./design-software-iam-db:/liquibase/changelog
+    working_dir: /liquibase/changelog
+    command:
+      - --url=jdbc:postgresql://postgres:5432/iam-service
+      - --username=postgres
+      - --password=iam-service
+      - --changeLogFile=changelog-master.yaml
+      - update
+
+  iam-backend:
+    build:
+      context: ./iam-backend
+      dockerfile: Dockerfile
+    container_name: iam-backend
+    depends_on:
+      liquibase-iam:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL=postgres://postgres:iam-service@postgres:5432/iam-service
+      - JWT_SECRET=supersecretkey
+      - ADMIN_PASSWORD=Admin123!
+      - ADMIN_EMAIL=admin@sena.edu.co
+      - PORT=8080
+    ports:
+      - '8080:8080'
+
+  iam-frontend:
+    image: nginx:stable-alpine
+    container_name: iam-frontend
+    depends_on:
+      - iam-backend
+    volumes:
+      - ./iam-frontend:/usr/share/nginx/html:ro
+      - ./iam-frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - '3000:80'
+
+volumes:
+  postgres_data:
