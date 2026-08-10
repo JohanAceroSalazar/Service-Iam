@@ -180,3 +180,5 @@ http://localhost:3000
 - No expongas PostgreSQL publicamente si no es necesario.
 - Usa HTTPS mediante proxy inverso o balanceador.
 - Revisa secretos y variables de entorno antes de publicar el proyecto.
+
+Link del video: https://youtu.be/oW_Y0E1v3gc
